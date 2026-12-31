@@ -59,21 +59,23 @@ That's it. Small on purpose - a schema change plus an endpoint that depends on i
 
 See [`demo-state/README.md`](demo-state/README.md) for how to view it - no login or key needed.
 
-**Coordination graph** - schema-agent, api-agent, and operator nodes with their latest actions
+These pictures show that record in the dashboard of Nexus 0.6.1. The times are in UTC.
 
-![Coordination graph: schema-agent, api-agent, and operator nodes with their latest actions](docs/images/screenshots/graph.png)
+**Approval** - the request of schema-agent, approved by the operator
+
+![Approvals page: one handoff_create request of schema-agent, approved by operator](docs/images/screenshots/approvals.png)
 
 **Handoffs board** - both handoffs `COMPLETED`, with the dependency between them shown
 
 ![Handoffs board: both handoffs COMPLETED, with the dependency between them shown](docs/images/screenshots/handoffs.png)
 
-**Event timeline** - the full `handoff.created` → `approval.granted` → `handoff.claimed` → `handoff.completed` sequence
+**Events** - the full sequence, from `approval.requested` to the last `handoff.completed`
 
-![Event timeline: the full handoff.created to approval.granted to handoff.claimed to handoff.completed sequence](docs/images/screenshots/events.png)
+![Events page: ten events from approval.requested to handoff.completed, on August 19, 2026](docs/images/screenshots/events.png)
 
-**Agent messages** - api-agent notifying schema-agent that the migration handoff completed
+**Conversation** - api-agent tells schema-agent that the migration is finished
 
-![Agent messages: api-agent notifying schema-agent that the migration handoff completed](docs/images/screenshots/messages.png)
+![Conversation of api-agent: it tells schema-agent that the migration was applied and where the SQL file is](docs/images/screenshots/conversation.png)
 
 ## Architecture
 
