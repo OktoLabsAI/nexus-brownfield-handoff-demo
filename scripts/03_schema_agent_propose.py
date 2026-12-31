@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Stage 1: Schema Agent proposes the migration handoff.
 
-Schema Agent puts the actual migration SQL directly in the handoff's
-`description` and calls `handoff_create`. Because of the policy bound in
+Schema Agent puts its reasoning and the actual migration SQL in the handoff's
+`payload` and calls `handoff_create`. The text must be in `payload`: Nexus
+ignores fields that it does not know, such as `subject` or `description`,
+without an error, and the approval would be empty. Because of the policy bound in
 02_bind_policy.py, Nexus intercepts this call automatically -- the agent
 never "asks for approval"; it just tries to create the handoff, and Nexus
 decides to hold it. The response comes back as a pending_approval envelope
@@ -47,8 +49,8 @@ async def main() -> None:
             session,
             "handoff_create",
             {
-                "subject": "Add RateLimitEvent table for API rate-limiting",
-                "description": (
+                "payload": (
+                    "Add RateLimitEvent table for API rate-limiting\n\n"
                     "Adds a RateLimitEvent Prisma model + migration to support "
                     "per-user, per-route rate limiting. Reasoning: rate-limit "
                     "counters need to survive process restarts and be queryable "

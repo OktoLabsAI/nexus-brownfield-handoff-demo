@@ -16,9 +16,11 @@ Do this:
 1. Get the migration handoff's id from Schema Agent's proposal (ask them, or
    read it from the approvals queue / `scripts/04_list_and_approve.py`
    output). You need this id, not a guess - don't invent one.
-2. Call `handoff_create` for your own task, with `depends_on` set to that
-   migration handoff's id. Subject/description should describe the
-   endpoint: what it queries, what it returns, following this fork's
+2. Call `handoff_create` for your own task, with `depends_on` set to a list
+   with that migration handoff's id, `target` set to
+   `{"strategy": "role", "role": "api"}` and `visibility` set to `public`. The
+   text goes in `payload` and should describe the endpoint: what it queries,
+   what it returns, following this fork's
    existing route conventions (read `docs/decisions/0001-fork-conventions.md`
    and an existing controller, e.g.
    `app/src/app/routes/article/article.controller.ts`, before writing

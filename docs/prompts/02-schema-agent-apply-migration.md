@@ -10,7 +10,7 @@ You won the claim on the migration handoff. It's yours to apply - for real
 this time, not the proposal draft from stage 1.
 
 1. Call `handoff_get` on the handoff id and re-read the SQL/reasoning from
-   its `description`. Confirm it matches what you (or the other agent)
+   its `payload`. Confirm it matches what you (or the other agent)
    proposed - don't apply something you haven't actually read.
 2. In `app/`, add the Prisma model to `schema.prisma` and generate the real
    migration:

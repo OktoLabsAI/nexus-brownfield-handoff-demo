@@ -30,7 +30,7 @@ is before doing anything else:
    `handoff` stream to find the most recent `handoff.claimed` event for
    `api-agent` and pull its `handoff_id` from there.
 2. Call `handoff_get` on that handoff id. Read its current state, its
-   description, and anything in its result/notes fields.
+   `payload`, and anything in its `result` field.
 3. Replay the event history for it via `event_get`/`event_cursor` to
    reconstruct what happened before you existed as this session - what was
    claimed, when, and whether any partial work was recorded.

@@ -14,8 +14,8 @@ any code getting written.
   rather skip `docker-compose.yml`
 
 ```bash
-git clone <this-repo>
-cd nexus-brownfield-handoff-demo-repo
+git clone https://github.com/OktoLabsAI/nexus-brownfield-handoff-demo.git
+cd nexus-brownfield-handoff-demo
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r scripts/requirements.txt
 cp .env.example .env
@@ -28,7 +28,7 @@ docker compose up -d
 cd app
 npm install
 export DATABASE_URL=postgresql://realworld:realworld@localhost:5433/realworld
-npx prisma migrate deploy   # applies the base RealWorld schema, before either agent's change
+npx prisma migrate deploy   # applies all migrations in this repository, also the RateLimitEvent migration of the finished run
 cd ..
 ```
 
@@ -45,7 +45,8 @@ python3 scripts/01_register_agents.py
 ```
 
 Copy the printed `SCHEMA_AGENT_ID` / `SCHEMA_API_KEY` / `API_AGENT_ID` /
-`API_API_KEY` into `.env`. Then:
+`API_API_KEY` into `.env`, and set `NEXUS_PROJECT_ROOT` there to the absolute
+path of this folder. Then:
 
 ```bash
 export $(grep -v '^#' .env | xargs)
@@ -74,7 +75,9 @@ response, not a created handoff.
 curl -s http://127.0.0.1:8202/api/v1/workspaces | python3 -m json.tool
 
 python3 scripts/04_list_and_approve.py --workspace <workspace_id>
-# note the approval_id from the listing, then:
+# note the approval_id from the listing, then read the reasoning and the SQL:
+python3 scripts/04_list_and_approve.py --workspace <workspace_id> --approval-id apr_...
+
 python3 scripts/04_list_and_approve.py --workspace <workspace_id> \
   --approval-id apr_... --decision approve --note "SQL looks right"
 ```
@@ -123,14 +126,17 @@ python3 scripts/06_api_agent_dependent.py claim --handoff-id <api_agent_handoff_
 Should now succeed. Then hand `docs/prompts/04-api-agent-build-endpoint.md`
 to API Agent to actually write `admin.controller.ts` and its test.
 
+If you do stage 7 with this handoff, skip this step: `start` in step 9 makes
+the claim, and Nexus refuses a second one.
+
 ## 9. Stage 7 - kill and recover
 
 ```bash
-python3 scripts/08_kill_and_recover.py start --handoff-id <some_handoff_id>
+python3 scripts/08_kill_and_recover.py start --handoff-id <api_agent_handoff_id>
 # once it prints CLAIMED, actually kill this process (Ctrl+C)
 
 # then, as a genuinely separate process:
-python3 scripts/08_kill_and_recover.py recover --handoff-id <some_handoff_id> \
+python3 scripts/08_kill_and_recover.py recover --handoff-id <api_agent_handoff_id> \
   --result "Recovered and finished: <what was actually done>"
 ```
 
@@ -144,7 +150,8 @@ python3 docs/prompts/closeout.py --api-key "$API_API_KEY" --project-root "$NEXUS
 ```
 
 Prints claim latency, rejection count, and time-to-approval derived from the
-real event log.
+real event log. The rejection count has only `handoff.rejected` events: Nexus
+writes no event for a lost claim (step 5) or an early one (step 6).
 
 ## A note on trust
 

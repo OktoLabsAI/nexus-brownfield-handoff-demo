@@ -22,11 +22,13 @@ Do this:
 2. **Do not run the migration yet and do not write to disk yet.** This step
    is proposal-only - the actual schema change is a Nexus-gated action.
 3. Call the `handoff_create` MCP tool yourself with:
-   - `subject`: a one-line description of the change
-   - `description`: your reasoning (why this shape, why now) *followed by*
-     the full migration SQL, verbatim
-   - no `target` restriction (leave it unrestricted so both agents in this
-     workspace are eligible to claim it later)
+   - `payload`: one text with a one-line description of the change, your
+     reasoning (why this shape, why now) *followed by* the full migration SQL,
+     verbatim. Nexus ignores fields that it does not know, such as `subject` or
+     `description`, without an error, and the approval would be empty
+   - `target`: `{"strategy": "broadcast"}`, so both agents in this workspace
+     are eligible to claim it later
+   - `visibility`: `public`
 4. Nexus has a `require_approval` policy bound to your `handoff_create`
    calls. Expect the response to come back as `pending_approval`, not a
    created handoff - that's correct, not an error. Report the returned

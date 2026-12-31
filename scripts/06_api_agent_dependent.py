@@ -37,8 +37,9 @@ async def cmd_create(migration_handoff_id: str) -> None:
             session,
             "handoff_create",
             {
-                "subject": "Build GET /api/admin/metrics rate-limit reporting endpoint",
-                "description": (
+                # The text must be in `payload` (see 03_schema_agent_propose.py).
+                "payload": (
+                    "Build GET /api/admin/metrics rate-limit reporting endpoint\n\n"
                     "Reads RateLimitEvent to report per-route request counts and "
                     "blocked counts. Depends on the RateLimitEvent table existing, "
                     "so this can't be claimed until the migration handoff completes."
