@@ -10,8 +10,8 @@ Before running this, actually apply the migration against the target DB:
 
 Then run this script with the winning agent's identity and the result text
 describing what was actually done -- don't complete a handoff with a result
-string that doesn't match real on-disk changes. (See the README's note on
-the fabrication finding from the original run: this is the exact call a
+string that doesn't match real on-disk changes. (See "A note on
+trust" in docs/walkthrough.md: this is the exact call a
 session could lie about, so if you're driving this from an AI coding agent
 rather than running the script directly, verify the migration file exists
 on disk before trusting a "done" claim.)

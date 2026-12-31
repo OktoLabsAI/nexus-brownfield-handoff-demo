@@ -10,7 +10,7 @@ A small real feature, built on a real codebase, governed end-to-end by Okto Nexu
 
 ## About Okto Nexus
 
-Okto Nexus is a local-first coordination layer for teams running multiple AI coding agents - runs on your own machine, no account required. It doesn't write code or specs; it governs how agents claim work, hand it to each other, get gated by policy, and get approved by a human before anything risky ships.
+Okto Nexus is a local-first coordination layer for teams running multiple AI coding agents - runs on your own machine, no account required. It doesn't write code or specs; it governs how agents claim work, hand it to each other and get gated by policy, and it can hold a message or a handoff until a human approves it. Nexus can also start agents with Claude Code, Codex, Antigravity and Pi; this demo does not use that part.
 
 Every agent shares one durable coordination bus: who owns a task, what needs sign-off, what's blocked until its dependencies clear. Agents talk to it over MCP; humans watch the same workspace in a web dashboard.
 
@@ -38,7 +38,7 @@ Nexus's handoffs, approval policies, and dependency graph exist specifically to 
 
 That's it. Small on purpose - a schema change plus an endpoint that depends on it is the minimum shape needed to exercise Nexus's approval gate and dependency graph. The coordination is the point, not the feature.
 
-**Schema Agent** proposes and applies the migration. **API Agent** builds the endpoint, dependent on it existing.
+**Schema Agent** proposes the migration. The agent that wins the claim applies it - in the bundled run, API Agent. **API Agent** builds the endpoint, dependent on it existing.
 
 1. **Propose, intercepted.** Schema Agent calls `handoff_create`. A bound `require_approval` policy redirects it into the approvals queue instead of creating it.
 2. **Human approves.** SQL and reasoning visible in the dashboard. Approval re-executes the call - handoff now `OPEN`, claimable.
@@ -52,10 +52,10 @@ That's it. Small on purpose - a schema change plus an endpoint that depends on i
 
 `demo-state/` is a real, bundled Nexus workspace snapshot from a completed run - not a mockup. It shows:
 
-- **Approval queue** - migration proposal, `status: approved`, real SQL and reasoning attached
-- **Claim race** - both agents' `handoff_claim` attempts, one accepted, one rejected with `HANDOFF_ALREADY_CLAIMED`
-- **Dependency graph** - API Agent's handoff blocked until the migration completed
-- **Full event timeline** - `handoff.created` → `approval.requested` → `approval.granted` → `handoff.claimed` → `handoff.unblocked` → `handoff.completed`
+- **Approval queue** - migration proposal, `status: approved`. The stored request is empty (`payload: null`): the script of that run sent the SQL and the reasoning in fields that Nexus does not keep. The current scripts send them in `payload`, and the approval shows them. The SQL that was applied is in the artifact `migration.sql`
+- **Claim race** - the accepted `handoff_claim`, by `api-agent`. The refused one is not in the record: Nexus returns `HANDOFF_ALREADY_CLAIMED` to the caller and writes no event
+- **Dependency graph** - API Agent's handoff depends on the migration, and `handoff.unblocked` when the migration completed. The early denied claim (`DEPENDENCY_NOT_MET`) is not in the record either
+- **Full event timeline** - `approval.requested` → `handoff.created` → `approval.granted` → `handoff.claimed` → `handoff.completed` → `handoff.unblocked`
 
 See [`demo-state/README.md`](demo-state/README.md) for how to view it - no login or key needed.
 
@@ -71,15 +71,15 @@ See [`demo-state/README.md`](demo-state/README.md) for how to view it - no login
 
 ![Event timeline: the full handoff.created to approval.granted to handoff.claimed to handoff.completed sequence](docs/images/screenshots/events.png)
 
-**Agent messages** - api-agent notifying schema-agent that the dependent handoff completed
+**Agent messages** - api-agent notifying schema-agent that the migration handoff completed
 
-![Agent messages: api-agent notifying schema-agent that the dependent handoff completed](docs/images/screenshots/messages.png)
+![Agent messages: api-agent notifying schema-agent that the migration handoff completed](docs/images/screenshots/messages.png)
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Schema Agent: handoff_create<br/>subject + SQL in description] --> B{require_approval policy<br/>on handoff_create matches}
+    A[Schema Agent: handoff_create<br/>reasoning + SQL in payload] --> B{require_approval policy<br/>on handoff_create matches}
     B -->|intercepted| C[Pending in approvals queue<br/>SQL + reasoning visible]
     C -->|human approves| D[handoff_create replays:<br/>handoff now OPEN]
     C -->|human rejects| E2[Schema Agent notified, reworks]
@@ -144,8 +144,8 @@ flowchart TD
 
 | Identity | Can do | Cannot do |
 |---|---|---|
-| Schema Agent | Proposes the migration, races to claim it, applies it | Cannot approve its own `handoff_create` |
-| API Agent | Proposes its dependent task, races to claim the migration, builds the endpoint once unblocked | Cannot claim its own handoff until the migration is `COMPLETED` |
+| Schema Agent | Proposes the migration, races to claim it, applies it if it wins | Cannot approve its own `handoff_create` |
+| API Agent | Proposes its dependent task, races to claim the migration, applies it if it wins, builds the endpoint once unblocked | Cannot claim its own handoff until the migration is `COMPLETED` |
 | Operator (human) | Attaches the policy, approves/rejects | No MCP identity beyond the reserved `operator` agent |
 
 Two separate MCP connections, separate credentials - not one identity switching hats.
@@ -183,8 +183,8 @@ pip install "okto-nexus[serve]"
 2. Clone and install script dependencies:
 
 ```bash
-git clone https://github.com/Infrasity-Labs/nexus-brownfiled-use-case.git
-cd nexus-brownfiled-use-case
+git clone https://github.com/OktoLabsAI/nexus-brownfield-handoff-demo.git
+cd nexus-brownfield-handoff-demo
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r scripts/requirements.txt
 cp .env.example .env
@@ -195,7 +195,7 @@ cp .env.example .env
 ```bash
 export NEXUS_PROJECT_ROOT="$(pwd)"
 bash scripts/00_setup_nexus.sh
-python3 scripts/01_register_agents.py   # copy the printed keys into .env
+python3 scripts/01_register_agents.py   # copy the printed keys into .env, and set NEXUS_PROJECT_ROOT there to this folder
 export $(grep -v '^#' .env | xargs)
 python3 scripts/02_bind_policy.py
 ```
@@ -259,7 +259,7 @@ To reproduce or iterate: fork this repo, run `scripts/01_register_agents.py` aga
 
 ## Conclusion
 
-Built on Okto Nexus, an OktoLabs product. Structural separation between proposing, approving, claiming, and executing - enforced by the coordination layer itself, not a prompt either agent has to remember to follow.
+Built on Okto Nexus, an OktoLabs product. Structural separation between proposing, approving and claiming - enforced by the coordination layer itself, not a prompt either agent has to remember to follow. Nexus does not control the database: running the migration only after the claim is still up to the agent.
 
 <br/>
 
@@ -267,10 +267,10 @@ Built on Okto Nexus, an OktoLabs product. Structural separation between proposin
 
 <div align="center">
   <p>
-    Built on <a href="https://github.com/OktoLabsAI/okto-nexus"><b>Okto Nexus</b></a>, open-source local-first agent coordination.
+    Built on <a href="https://github.com/OktoLabsAI/okto-nexus"><b>Okto Nexus</b></a>, source-available local-first agent coordination.
     <br/>
-    <a href="https://github.com/OktoLabsAI/okto-nexus/blob/main/LICENSE">Source (Elastic License 2.0)</a> &nbsp;·&nbsp;
-    <a href="https://docs.oktolabs.ai">Documentation</a> &nbsp;·&nbsp;
+    <a href="https://github.com/OktoLabsAI/okto-nexus/blob/main/LICENSE">Source (Elastic License 2.0 with an addendum)</a> &nbsp;·&nbsp;
+    <a href="https://oktolabs.ai/platform/nexus/docs/">Documentation</a> &nbsp;·&nbsp;
     <a href="https://oktolabs.ai">OktoLabs</a>
   </p>
 </div>

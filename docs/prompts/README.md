@@ -3,7 +3,7 @@
 The `scripts/` directory handles every *coordination-layer* call
 (`handoff_create`, `handoff_claim`, `handoff_complete`, `event_get`, policy
 setup, approval decisions) deterministically - no LLM in that loop, on
-purpose. See the main README's note on the fabrication finding: an agent
+purpose. See [A note on trust](../walkthrough.md#a-note-on-trust) in the walkthrough: an agent
 session self-reporting "I called handoff_complete" is not proof it happened,
 so the calls that matter for the demo's own claims are scripted, not
 prompted.
